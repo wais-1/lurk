@@ -1,0 +1,13 @@
+﻿test,results_match,geo_avg_ms,nogeo_avg_ms,faster_database,speedup
+01_bbox_count,OK,9.379693,2.697282,dataset_nogeo,3.477
+02_narrow_bbox_count,OK,3.016844,1.554185,dataset_nogeo,1.941
+03_bbox_and_type,OK,9.375452,7.682105,dataset_nogeo,1.220
+04_bbox_and_faction,OK,9.202245,8.073253,dataset_nogeo,1.140
+05_bbox_select_ids,OK,12.257933,9.308925,dataset_nogeo,1.317
+06_type_count,OK,1.360682,1.341628,dataset_nogeo,1.014
+07_category_count,OK,4.722853,4.507174,dataset_nogeo,1.048
+08_place_group_count,OK,19.296801,20.601159,dataset_geo,1.068
+09_ability_links_count,OK,17.430770,16.950022,dataset_nogeo,1.028
+10_bbox_and_type_select,OK,10.483965,9.864701,dataset_nogeo,1.063
+11_nearest_10,OK,35.861087,19.957820,dataset_nogeo,1.797
+12_radius_10km,OK,0.154480,0.528955,dataset_geo,3.424

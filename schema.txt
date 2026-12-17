@@ -1,0 +1,214 @@
+
+============================================================
+БАЗА: dataset_geo
+============================================================
+
+--- ability ---
+CREATE TABLE `ability` (
+  `id` int(11) NOT NULL AUTO_INCREMENT COMMENT 'Уникальный идентификатор способности',
+  `name` varchar(255) NOT NULL COMMENT 'Название способности',
+  PRIMARY KEY (`id`),
+  UNIQUE KEY `name` (`name`)
+) ENGINE=InnoDB AUTO_INCREMENT=159 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_uca1400_ai_ci COMMENT='Справочник способностей объектов'
+Количество записей: 158
+
+--- category ---
+CREATE TABLE `category` (
+  `id` int(11) NOT NULL AUTO_INCREMENT COMMENT 'Уникальный идентификатор категории',
+  `name` varchar(150) NOT NULL COMMENT 'Название категории объекта',
+  PRIMARY KEY (`id`),
+  UNIQUE KEY `name` (`name`)
+) ENGINE=InnoDB AUTO_INCREMENT=80 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_uca1400_ai_ci COMMENT='Справочник категорий объектов'
+Количество записей: 79
+
+--- faction ---
+CREATE TABLE `faction` (
+  `id` int(11) NOT NULL AUTO_INCREMENT COMMENT 'Уникальный идентификатор фракции',
+  `name` varchar(150) NOT NULL COMMENT 'Название фракции',
+  `parent_id` int(11) DEFAULT NULL COMMENT 'Идентификатор родительской фракции',
+  PRIMARY KEY (`id`),
+  UNIQUE KEY `name` (`name`),
+  KEY `fk_faction_parent` (`parent_id`),
+  CONSTRAINT `fk_faction_parent` FOREIGN KEY (`parent_id`) REFERENCES `faction` (`id`) ON DELETE SET NULL ON UPDATE CASCADE
+) ENGINE=InnoDB AUTO_INCREMENT=8 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_uca1400_ai_ci COMMENT='Фракции и подфракции мира Лукоморья'
+Количество записей: 7
+
+--- image ---
+CREATE TABLE `image` (
+  `id` int(11) NOT NULL AUTO_INCREMENT COMMENT 'Уникальный идентификатор изображения',
+  `filename` varchar(255) DEFAULT NULL COMMENT 'Имя файла изображения',
+  `source_url` varchar(1000) DEFAULT NULL COMMENT 'Ссылка на источник изображения',
+  PRIMARY KEY (`id`)
+) ENGINE=InnoDB AUTO_INCREMENT=261 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_uca1400_ai_ci COMMENT='Изображения объектов датасета'
+Количество записей: 260
+
+--- place ---
+CREATE TABLE `place` (
+  `id` int(11) NOT NULL AUTO_INCREMENT COMMENT 'Уникальный идентификатор населённого пункта',
+  `name` varchar(150) NOT NULL COMMENT 'Название населённого пункта',
+  `geom` point NOT NULL COMMENT 'Географические координаты населённого пункта, SRID 4326',
+  PRIMARY KEY (`id`),
+  UNIQUE KEY `name` (`name`),
+  SPATIAL KEY `idx_place_geom` (`geom`)
+) ENGINE=InnoDB AUTO_INCREMENT=25 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_uca1400_ai_ci COMMENT='Населённые пункты и их географическое положение'
+Количество записей: 24
+
+--- record ---
+CREATE TABLE `record` (
+  `id` varchar(30) NOT NULL COMMENT 'Исходный или сгенерированный идентификатор объекта',
+  `type_id` int(11) NOT NULL COMMENT 'Ссылка на тип объекта',
+  `category_id` int(11) NOT NULL COMMENT 'Ссылка на категорию объекта',
+  `faction_id` int(11) NOT NULL COMMENT 'Ссылка на фракцию',
+  `place_id` int(11) NOT NULL COMMENT 'Ссылка на населённый пункт',
+  `image_id` int(11) DEFAULT NULL COMMENT 'Ссылка на изображение',
+  `name` varchar(255) NOT NULL COMMENT 'Название объекта на русском языке',
+  `name_orig` varchar(255) DEFAULT NULL COMMENT 'Оригинальное название объекта',
+  `description` text DEFAULT NULL COMMENT 'Описание объекта',
+  `danger_level` varchar(50) DEFAULT NULL COMMENT 'Уровень опасности объекта',
+  `first_appearance` varchar(255) DEFAULT NULL COMMENT 'Первое появление объекта',
+  `geom` point NOT NULL COMMENT 'Географические координаты объекта, SRID 4326',
+  PRIMARY KEY (`id`),
+  KEY `fk_record_image` (`image_id`),
+  SPATIAL KEY `idx_record_geom` (`geom`),
+  KEY `idx_record_type` (`type_id`),
+  KEY `idx_record_category` (`category_id`),
+  KEY `idx_record_faction` (`faction_id`),
+  KEY `idx_record_place` (`place_id`),
+  CONSTRAINT `fk_record_category` FOREIGN KEY (`category_id`) REFERENCES `category` (`id`),
+  CONSTRAINT `fk_record_faction` FOREIGN KEY (`faction_id`) REFERENCES `faction` (`id`),
+  CONSTRAINT `fk_record_image` FOREIGN KEY (`image_id`) REFERENCES `image` (`id`) ON DELETE SET NULL ON UPDATE CASCADE,
+  CONSTRAINT `fk_record_place` FOREIGN KEY (`place_id`) REFERENCES `place` (`id`),
+  CONSTRAINT `fk_record_type` FOREIGN KEY (`type_id`) REFERENCES `record_type` (`id`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_uca1400_ai_ci COMMENT='Основная таблица персонажей, существ, локаций и других объектов'
+Количество записей: 260
+
+--- record_ability ---
+CREATE TABLE `record_ability` (
+  `record_id` varchar(30) NOT NULL COMMENT 'Идентификатор объекта',
+  `ability_id` int(11) NOT NULL COMMENT 'Идентификатор способности',
+  PRIMARY KEY (`record_id`,`ability_id`),
+  KEY `fk_record_ability_ability` (`ability_id`),
+  CONSTRAINT `fk_record_ability_ability` FOREIGN KEY (`ability_id`) REFERENCES `ability` (`id`) ON DELETE CASCADE ON UPDATE CASCADE,
+  CONSTRAINT `fk_record_ability_record` FOREIGN KEY (`record_id`) REFERENCES `record` (`id`) ON DELETE CASCADE ON UPDATE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_uca1400_ai_ci COMMENT='Связующая таблица объектов и их способностей'
+Количество записей: 513
+
+--- record_type ---
+CREATE TABLE `record_type` (
+  `id` int(11) NOT NULL AUTO_INCREMENT COMMENT 'Уникальный идентификатор типа',
+  `name` varchar(100) NOT NULL COMMENT 'Название типа объекта: персонаж, локация, существо и т.д.',
+  PRIMARY KEY (`id`),
+  UNIQUE KEY `name` (`name`)
+) ENGINE=InnoDB AUTO_INCREMENT=7 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_uca1400_ai_ci COMMENT='Справочник типов объектов датасета'
+Количество записей: 6
+
+============================================================
+БАЗА: dataset_nogeo
+============================================================
+
+--- ability ---
+CREATE TABLE `ability` (
+  `id` int(11) NOT NULL AUTO_INCREMENT COMMENT 'Уникальный идентификатор способности',
+  `name` varchar(255) NOT NULL COMMENT 'Название способности',
+  PRIMARY KEY (`id`),
+  UNIQUE KEY `name` (`name`)
+) ENGINE=InnoDB AUTO_INCREMENT=159 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_uca1400_ai_ci COMMENT='Справочник способностей объектов'
+Количество записей: 158
+
+--- category ---
+CREATE TABLE `category` (
+  `id` int(11) NOT NULL AUTO_INCREMENT COMMENT 'Уникальный идентификатор категории',
+  `name` varchar(150) NOT NULL COMMENT 'Название категории',
+  PRIMARY KEY (`id`),
+  UNIQUE KEY `name` (`name`)
+) ENGINE=InnoDB AUTO_INCREMENT=80 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_uca1400_ai_ci COMMENT='Справочник категорий объектов'
+Количество записей: 79
+
+--- faction ---
+CREATE TABLE `faction` (
+  `id` int(11) NOT NULL AUTO_INCREMENT COMMENT 'Уникальный идентификатор фракции',
+  `name` varchar(150) NOT NULL COMMENT 'Название фракции',
+  `parent_id` int(11) DEFAULT NULL COMMENT 'Идентификатор родительской фракции',
+  PRIMARY KEY (`id`),
+  UNIQUE KEY `name` (`name`),
+  KEY `fk_faction_parent` (`parent_id`),
+  CONSTRAINT `fk_faction_parent` FOREIGN KEY (`parent_id`) REFERENCES `faction` (`id`) ON DELETE SET NULL ON UPDATE CASCADE
+) ENGINE=InnoDB AUTO_INCREMENT=8 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_uca1400_ai_ci COMMENT='Фракции и подфракции мира Лукоморья'
+Количество записей: 7
+
+--- image ---
+CREATE TABLE `image` (
+  `id` int(11) NOT NULL AUTO_INCREMENT COMMENT 'Уникальный идентификатор изображения',
+  `filename` varchar(255) DEFAULT NULL COMMENT 'Имя файла изображения',
+  `source_url` varchar(1000) DEFAULT NULL COMMENT 'Ссылка на источник изображения',
+  PRIMARY KEY (`id`)
+) ENGINE=InnoDB AUTO_INCREMENT=261 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_uca1400_ai_ci COMMENT='Изображения объектов датасета'
+Количество записей: 260
+
+--- place ---
+CREATE TABLE `place` (
+  `id` int(11) NOT NULL AUTO_INCREMENT COMMENT 'Уникальный идентификатор населённого пункта',
+  `name` varchar(150) NOT NULL COMMENT 'Название населённого пункта',
+  `lat` double NOT NULL COMMENT 'Широта населённого пункта',
+  `lon` double NOT NULL COMMENT 'Долгота населённого пункта',
+  PRIMARY KEY (`id`),
+  UNIQUE KEY `name` (`name`),
+  KEY `idx_place_lat_lon` (`lat`,`lon`),
+  CONSTRAINT `chk_place_lat` CHECK (`lat` between -90 and 90),
+  CONSTRAINT `chk_place_lon` CHECK (`lon` between -180 and 180)
+) ENGINE=InnoDB AUTO_INCREMENT=25 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_uca1400_ai_ci COMMENT='Населённые пункты и их географические координаты'
+Количество записей: 24
+
+--- record ---
+CREATE TABLE `record` (
+  `id` varchar(30) NOT NULL COMMENT 'Исходный или сгенерированный идентификатор объекта',
+  `type_id` int(11) NOT NULL COMMENT 'Ссылка на тип объекта',
+  `category_id` int(11) NOT NULL COMMENT 'Ссылка на категорию объекта',
+  `faction_id` int(11) NOT NULL COMMENT 'Ссылка на фракцию',
+  `place_id` int(11) NOT NULL COMMENT 'Ссылка на населённый пункт',
+  `image_id` int(11) DEFAULT NULL COMMENT 'Ссылка на изображение',
+  `name` varchar(255) NOT NULL COMMENT 'Название объекта на русском языке',
+  `name_orig` varchar(255) DEFAULT NULL COMMENT 'Оригинальное название объекта',
+  `description` text DEFAULT NULL COMMENT 'Описание объекта',
+  `danger_level` varchar(50) DEFAULT NULL COMMENT 'Уровень опасности объекта',
+  `first_appearance` varchar(255) DEFAULT NULL COMMENT 'Первое появление объекта',
+  `lat` double NOT NULL COMMENT 'Широта географического положения объекта',
+  `lon` double NOT NULL COMMENT 'Долгота географического положения объекта',
+  PRIMARY KEY (`id`),
+  KEY `fk_record_image` (`image_id`),
+  KEY `idx_record_lat` (`lat`),
+  KEY `idx_record_lon` (`lon`),
+  KEY `idx_record_lat_lon` (`lat`,`lon`),
+  KEY `idx_record_type` (`type_id`),
+  KEY `idx_record_category` (`category_id`),
+  KEY `idx_record_faction` (`faction_id`),
+  KEY `idx_record_place` (`place_id`),
+  CONSTRAINT `fk_record_category` FOREIGN KEY (`category_id`) REFERENCES `category` (`id`),
+  CONSTRAINT `fk_record_faction` FOREIGN KEY (`faction_id`) REFERENCES `faction` (`id`),
+  CONSTRAINT `fk_record_image` FOREIGN KEY (`image_id`) REFERENCES `image` (`id`) ON DELETE SET NULL ON UPDATE CASCADE,
+  CONSTRAINT `fk_record_place` FOREIGN KEY (`place_id`) REFERENCES `place` (`id`),
+  CONSTRAINT `fk_record_type` FOREIGN KEY (`type_id`) REFERENCES `record_type` (`id`),
+  CONSTRAINT `chk_record_lat` CHECK (`lat` between -90 and 90),
+  CONSTRAINT `chk_record_lon` CHECK (`lon` between -180 and 180)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_uca1400_ai_ci COMMENT='Основная таблица персонажей, существ, локаций и других объектов'
+Количество записей: 260
+
+--- record_ability ---
+CREATE TABLE `record_ability` (
+  `record_id` varchar(30) NOT NULL COMMENT 'Идентификатор объекта',
+  `ability_id` int(11) NOT NULL COMMENT 'Идентификатор способности',
+  PRIMARY KEY (`record_id`,`ability_id`),
+  KEY `fk_record_ability_ability` (`ability_id`),
+  CONSTRAINT `fk_record_ability_ability` FOREIGN KEY (`ability_id`) REFERENCES `ability` (`id`) ON DELETE CASCADE ON UPDATE CASCADE,
+  CONSTRAINT `fk_record_ability_record` FOREIGN KEY (`record_id`) REFERENCES `record` (`id`) ON DELETE CASCADE ON UPDATE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_uca1400_ai_ci COMMENT='Связующая таблица объектов и их способностей'
+Количество записей: 513
+
+--- record_type ---
+CREATE TABLE `record_type` (
+  `id` int(11) NOT NULL AUTO_INCREMENT COMMENT 'Уникальный идентификатор типа',
+  `name` varchar(100) NOT NULL COMMENT 'Название типа объекта',
+  PRIMARY KEY (`id`),
+  UNIQUE KEY `name` (`name`)
+) ENGINE=InnoDB AUTO_INCREMENT=7 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_uca1400_ai_ci COMMENT='Справочник типов объектов датасета'
+Количество записей: 6
